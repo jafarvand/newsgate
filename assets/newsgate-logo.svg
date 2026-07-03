@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-labelledby="title desc">
+  <title id="title">Newsgate logo</title>
+  <desc id="desc">A modern gate and signal mark for the Newsgate media intelligence product.</desc>
+  <defs>
+    <linearGradient id="markGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D6B5F"/>
+      <stop offset="1" stop-color="#1D7ED0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="180" rx="24" fill="#F7FAFA"/>
+  <g transform="translate(42 32)">
+    <rect x="0" y="0" width="116" height="116" rx="24" fill="url(#markGradient)"/>
+    <path d="M31 91V43c0-11 8-20 19-20h16c11 0 19 9 19 20v48" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+    <path d="M31 66h54" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+    <path d="M57 91V66" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+    <path d="M94 28c11 6 18 17 18 30s-7 24-18 30" fill="none" stroke="#F1B84B" stroke-width="7" stroke-linecap="round"/>
+    <path d="M102 12c17 10 28 27 28 46s-11 36-28 46" fill="none" stroke="#F1B84B" stroke-width="7" stroke-linecap="round" opacity=".78"/>
+  </g>
+  <g transform="translate(190 54)">
+    <text x="0" y="44" font-family="Inter, Arial, sans-serif" font-size="48" font-weight="800" fill="#142022" letter-spacing="0">Newsgate</text>
+    <text x="3" y="78" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="600" fill="#66747B">Media Intelligence Command Center</text>
+  </g>
+</svg>

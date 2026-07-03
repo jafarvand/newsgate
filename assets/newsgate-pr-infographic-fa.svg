@@ -1,0 +1,260 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">اینفوگرافیک فارسی Newsgate برای روابط عمومی</title>
+  <desc id="desc">معرفی قابلیت‌های نیو‌زگیت برای تیم‌های روابط عمومی سازمان‌های بزرگ.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7faf9"/>
+      <stop offset="1" stop-color="#e8f1f2"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d6b5f"/>
+      <stop offset="1" stop-color="#1d7ed0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="17" flood-color="#13262b" flood-opacity=".13"/>
+    </filter>
+    <style>
+      .ui {
+        font-family: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, Arial, sans-serif;
+        direction: rtl;
+        box-sizing: border-box;
+      }
+      .en {
+        font-family: Inter, Arial, sans-serif;
+      }
+      .headline {
+        font-size: 52px;
+        font-weight: 900;
+        color: #142022;
+        line-height: 1.25;
+        margin: 0;
+      }
+      .subhead {
+        font-size: 24px;
+        font-weight: 700;
+        color: #53656c;
+        line-height: 1.6;
+        margin: 12px 0 0;
+      }
+      .card {
+        width: 420px;
+        height: 262px;
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 28px 30px;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .card-top {
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 18px;
+      }
+      .badge {
+        width: 82px;
+        height: 82px;
+        border-radius: 20px;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        font-weight: 900;
+        flex: 0 0 auto;
+      }
+      .card h2 {
+        font-size: 27px;
+        font-weight: 900;
+        color: #142022;
+        line-height: 1.35;
+        margin: 0;
+        white-space: normal;
+      }
+      .card ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 9px;
+      }
+      .card li {
+        font-size: 19px;
+        font-weight: 650;
+        color: #405158;
+        line-height: 1.45;
+        white-space: normal;
+      }
+      .footer {
+        width: 1416px;
+        height: 118px;
+        background: #142022;
+        border-radius: 20px;
+        padding: 24px 34px;
+        color: #ffffff;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+      }
+      .footer-text {
+        text-align: right;
+        flex: 1;
+      }
+      .footer strong {
+        display: block;
+        font-size: 22px;
+        font-weight: 900;
+        margin-bottom: 8px;
+      }
+      .footer span {
+        display: block;
+        font-size: 25px;
+        font-weight: 800;
+        line-height: 1.45;
+      }
+      .arrow {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #f1b84b;
+        color: #142022;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        font-weight: 900;
+        flex: 0 0 auto;
+      }
+      .caption {
+        font-family: Inter, Arial, sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        color: #66747b;
+        text-align: center;
+      }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <path d="M0 0h1600v158c-232 60-457 69-676 27C705 143 486 112 257 145 151 160 66 186 0 212Z" fill="#ffffff" opacity=".9"/>
+
+  <g transform="translate(72 42)">
+    <rect width="124" height="124" rx="26" fill="url(#brand)"/>
+    <path d="M34 96V47c0-12 9-21 21-21h17c12 0 21 9 21 21v49" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+    <path d="M34 68h59" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+    <path d="M64 96V68" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+    <path d="M101 31c12 7 19 18 19 32s-7 25-19 32" fill="none" stroke="#f1b84b" stroke-width="7" stroke-linecap="round"/>
+    <path d="M111 14c18 11 30 29 30 49s-12 38-30 49" fill="none" stroke="#f1b84b" stroke-width="7" stroke-linecap="round" opacity=".72"/>
+  </g>
+
+  <foreignObject x="410" y="45" width="1060" height="150">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="ui" style="text-align:right;">
+      <h1 class="headline">نیو‌زگیت برای روابط عمومی</h1>
+      <p class="subhead">رصد لحظه‌ای خبر، تلویزیون و روایت‌های رسانه‌ای درباره برند شما</p>
+      <p class="subhead" style="font-size:19px;margin-top:4px;">داشبورد هوشمند برای کشف تهدید، ثبت شواهد و ساخت بولتن مدیریتی</p>
+    </div>
+  </foreignObject>
+
+  <g filter="url(#shadow)">
+    <foreignObject x="92" y="218" width="420" height="262">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ui card">
+        <div class="card-top">
+          <div class="badge en" style="background:#0d6b5f;">01</div>
+          <h2>رصد نام برند</h2>
+        </div>
+        <ul>
+          <li>• نام شرکت، مدیران و محصولات</li>
+          <li>• رقبا، زیرمجموعه‌ها و پروژه‌ها</li>
+          <li>• هشدار برای کلمات حساس</li>
+        </ul>
+      </div>
+    </foreignObject>
+
+    <foreignObject x="590" y="218" width="420" height="262">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ui card">
+        <div class="card-top">
+          <div class="badge en" style="background:#1d7ed0;">02</div>
+          <h2>پایش پخش زنده</h2>
+        </div>
+        <ul>
+          <li>• ضبط شبکه‌های ۲۴ ساعته</li>
+          <li>• تبدیل گفتار فارسی به متن</li>
+          <li>• ذخیره کلیپ و زمان دقیق</li>
+        </ul>
+      </div>
+    </foreignObject>
+
+    <foreignObject x="1088" y="218" width="420" height="262">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ui card">
+        <div class="card-top">
+          <div class="badge en" style="background:#aa3f2e;">03</div>
+          <h2>هشدار بحران</h2>
+        </div>
+        <ul>
+          <li>• تشخیص خبر منفی و پرریسک</li>
+          <li>• اولویت‌بندی فوری، مهم، عادی</li>
+          <li>• ارسال هشدار به تیم روابط عمومی</li>
+        </ul>
+      </div>
+    </foreignObject>
+
+    <foreignObject x="92" y="516" width="420" height="262">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ui card">
+        <div class="card-top">
+          <div class="badge en" style="background:#b96c13;">04</div>
+          <h2>تحلیل روایت رسانه‌ای</h2>
+        </div>
+        <ul>
+          <li>• احساس مثبت، منفی یا خنثی</li>
+          <li>• موضوعات پرتکرار پیرامون برند</li>
+          <li>• مقایسه با رقبا و سهم صدا</li>
+        </ul>
+      </div>
+    </foreignObject>
+
+    <foreignObject x="590" y="516" width="420" height="262">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ui card">
+        <div class="card-top">
+          <div class="badge en" style="background:#16824a;">05</div>
+          <h2>صف بررسی انسانی</h2>
+        </div>
+        <ul>
+          <li>• تأیید، رد یا ویرایش خلاصه</li>
+          <li>• ارجاع به حقوقی یا مدیریت</li>
+          <li>• ثبت تصمیم و مسئول پیگیری</li>
+        </ul>
+      </div>
+    </foreignObject>
+
+    <foreignObject x="1088" y="516" width="420" height="262">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="ui card">
+        <div class="card-top">
+          <div class="badge en" style="background:#334f5c;">06</div>
+          <h2>بولتن مدیران</h2>
+        </div>
+        <ul>
+          <li>• خلاصه روزانه برای مدیرعامل</li>
+          <li>• لینک خبر، متن و کلیپ شاهد</li>
+          <li>• پیشنهاد اقدام و سطح ریسک</li>
+        </ul>
+      </div>
+    </foreignObject>
+  </g>
+
+  <foreignObject x="92" y="824" width="1416" height="118">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="ui footer">
+      <div class="footer-text">
+        <strong>خروجی قابل استفاده برای کارمند روابط عمومی:</strong>
+        <span>«چه کسی درباره ما گفت؟ کجا منتشر شد؟ چقدر خطر دارد؟ مدرک کجاست؟ الان چه کاری باید انجام دهیم؟»</span>
+      </div>
+      <div class="arrow">←</div>
+    </div>
+  </foreignObject>
+
+  <foreignObject x="500" y="950" width="600" height="34">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="caption">Newsgate | Real-time Media Intelligence for PR Teams</div>
+  </foreignObject>
+</svg>

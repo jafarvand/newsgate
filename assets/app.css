@@ -367,7 +367,7 @@ button:focus-visible {
 
 .pipeline {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -386,6 +386,94 @@ button:focus-visible {
   background: #e5f4ed;
   color: var(--ok);
   border-color: #b8dec9;
+}
+
+.pipeline span.active {
+  background: #e8f2ff;
+  color: var(--focus);
+  border-color: #a8c9eb;
+  box-shadow: 0 0 0 3px rgba(29, 126, 208, 0.12);
+  animation: stagePulse 1.2s ease-in-out infinite;
+}
+
+.run-monitor {
+  border: 1px solid var(--line);
+  background: #fbfcfc;
+  border-radius: var(--radius);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.run-monitor.running {
+  border-color: #a8c9eb;
+}
+
+.run-monitor-head,
+.progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.run-monitor-head span,
+.progress-meta {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.run-monitor-head strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.progress-track {
+  height: 12px;
+  background: #e6edef;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .22) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, .22) 50%, rgba(255, 255, 255, .22) 75%, transparent 75%),
+    linear-gradient(90deg, var(--accent), var(--focus));
+  background-size: 28px 28px, 100% 100%;
+  transition: width .45s ease;
+}
+
+.run-monitor.running .progress-bar {
+  animation: progressStripe .8s linear infinite;
+}
+
+.live-log {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 112px;
+  overflow: auto;
+  color: #405158;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.live-log li + li {
+  margin-top: 4px;
+}
+
+@keyframes progressStripe {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 28px 0, 0 0; }
+}
+
+@keyframes stagePulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
 }
 
 .preview-panel,
@@ -475,6 +563,16 @@ video {
   line-height: 1.6;
 }
 
+.editor-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.review-controls {
+  margin-top: 14px;
+  max-width: 360px;
+}
+
 .tags {
   display: flex;
   gap: 8px;
@@ -497,6 +595,57 @@ video {
   line-height: 1.6;
 }
 
+.queue-box,
+.feedback-box {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.queue-box h3,
+.feedback-box h3 {
+  margin-bottom: 10px;
+}
+
+.queue-list {
+  display: grid;
+  gap: 8px;
+}
+
+.queue-item,
+.queue-empty {
+  width: 100%;
+  text-align: right;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px;
+  background: #fbfcfc;
+  color: var(--ink);
+}
+
+.queue-item strong,
+.queue-item span {
+  display: block;
+}
+
+.queue-item span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.queue-item.active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.feedback-box ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
 .bulletin article {
   padding: 16px;
   background: #fbfcfc;
@@ -506,6 +655,92 @@ video {
 
 .bulletin article p {
   line-height: 1.7;
+}
+
+.bulletin-item {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-left-width: 6px;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.bulletin-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.bulletin-item-head h3 {
+  margin-bottom: 0;
+}
+
+.risk-badge {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 850;
+  color: #172126;
+  background: #eef3f4;
+  border: 1px solid var(--line);
+}
+
+.bulletin-green {
+  border-left-color: var(--ok);
+  background: #f5fbf7;
+}
+
+.bulletin-green .risk-badge {
+  background: #dff2e8;
+  border-color: #b7dfc8;
+  color: #11663a;
+}
+
+.bulletin-blue {
+  border-left-color: var(--focus);
+  background: #f5f9ff;
+}
+
+.bulletin-blue .risk-badge {
+  background: #e2f0ff;
+  border-color: #b7d5f4;
+  color: #145f9c;
+}
+
+.bulletin-amber {
+  border-left-color: var(--warn);
+  background: #fff9ef;
+}
+
+.bulletin-amber .risk-badge {
+  background: #fdeccd;
+  border-color: #efca8d;
+  color: #87500d;
+}
+
+.bulletin-red {
+  border-left-color: var(--accent-2);
+  background: #fff6f4;
+}
+
+.bulletin-red .risk-badge {
+  background: #f8ded9;
+  border-color: #e9b5ab;
+  color: #8f2e20;
+}
+
+.bulletin details {
+  margin-top: 12px;
+}
+
+.bulletin summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #354348;
 }
 
 .about-dialog {

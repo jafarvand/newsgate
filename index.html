@@ -32,7 +32,7 @@
         <div>
           <p class="eyebrow">News intelligence + broadcast logging</p>
           <h1>Configure sources, inspect input, and generate the first output.</h1>
-          <p class="version-line">Version <strong id="appVersion">v2026.07.03-2123</strong></p>
+          <p class="version-line">Version <strong id="appVersion">v2026.07.03-2344</strong></p>
         </div>
         <div class="top-actions">
           <button id="aboutButton" class="secondary-action">About</button>
@@ -156,17 +156,41 @@
                 <h2>Read source data</h2>
               </div>
               <div class="run-panel">
+                <button type="button" id="captureLive" class="primary-action">Capture live from Telewebion</button>
                 <button type="button" id="loadDemo" class="primary-action">Load captured IRINN clip</button>
                 <button type="button" id="runTranscription" class="secondary-action">Run Whisper API</button>
                 <button type="button" id="simulatePipeline" class="secondary-action">Run MVP analysis</button>
               </div>
-              <p class="hint" id="transcriptionStatus">Use the local transcript artifact, or run the Whisper API against the demo WAV.</p>
+              <p class="hint" id="transcriptionStatus">Capture a fresh live clip, use the local transcript artifact, or run the Whisper API against the demo WAV.</p>
+              <div class="run-monitor" id="runMonitor" aria-live="polite">
+                <div class="run-monitor-head">
+                  <div>
+                    <span>Current stage</span>
+                    <strong id="activeStageLabel">Idle</strong>
+                  </div>
+                  <div>
+                    <span>Elapsed</span>
+                    <strong id="elapsedTime">00:00</strong>
+                  </div>
+                </div>
+                <div class="progress-track">
+                  <div id="progressBar" class="progress-bar"></div>
+                </div>
+                <div class="progress-meta">
+                  <span id="progressPercent">0%</span>
+                  <span id="progressDetail">Waiting for a run.</span>
+                </div>
+                <ul id="liveLog" class="live-log">
+                  <li>Ready to capture a live channel.</li>
+                </ul>
+              </div>
               <div class="pipeline" id="pipeline">
                 <span data-stage="capture">Capture</span>
                 <span data-stage="audio">Audio</span>
                 <span data-stage="transcript">Transcript</span>
                 <span data-stage="classify">Classify</span>
                 <span data-stage="review">Review</span>
+                <span data-stage="feedback">Feedback</span>
               </div>
             </section>
 
@@ -229,7 +253,27 @@
           </div>
           <p id="reviewSummary" class="summary-text">Load the demo to read the source transcript and generate a first review item.</p>
           <div class="tags" id="detectedTags"></div>
-          <textarea id="transcript" rows="9" spellcheck="false" placeholder="Transcript will appear here after loading the demo."></textarea>
+          <div class="editor-grid">
+            <label>
+              Bulletin text for employee edit
+              <textarea id="editedSummary" rows="5" spellcheck="true" placeholder="Analysis summary will appear here for editing before approval."></textarea>
+            </label>
+            <label>
+              Source transcript for correction
+              <textarea id="transcript" rows="9" spellcheck="false" placeholder="Transcript will appear here after loading the demo."></textarea>
+            </label>
+          </div>
+          <div class="review-controls">
+            <label>
+              Bulletin color code
+              <select id="riskColor">
+                <option value="green">Green - routine approved item</option>
+                <option value="blue">Blue - information / archive</option>
+                <option value="amber" selected>Amber - watch / medium risk</option>
+                <option value="red">Red - urgent / crisis attention</option>
+              </select>
+            </label>
+          </div>
         </div>
         <aside class="review-side">
           <div class="section-head">
@@ -237,6 +281,18 @@
             <h2 id="decisionState">Pending</h2>
           </div>
           <p class="hint" id="decisionHint">Human review is enabled for this MVP run.</p>
+          <div class="queue-box">
+            <h3>Employee queue</h3>
+            <div id="employeeQueue" class="queue-list">
+              <button type="button" class="queue-empty">No live captures yet</button>
+            </div>
+          </div>
+          <div class="feedback-box">
+            <h3>Stage feedback</h3>
+            <ul id="stageFeedback">
+              <li>Ready for a live run.</li>
+            </ul>
+          </div>
         </aside>
       </section>
 
@@ -256,7 +312,7 @@
       <div class="dialog-head">
         <div>
           <p class="eyebrow">Last features</p>
-          <h2>Newsgate MVP v2026.07.03-2123</h2>
+          <h2>Newsgate MVP v2026.07.03-2344</h2>
         </div>
         <button id="closeAbout" class="icon-button" aria-label="Close about dialog">×</button>
       </div>
@@ -266,6 +322,8 @@
         <li>Local transcript loading from the Whisper demo artifact.</li>
         <li>Simple MVP analysis with keyword matching, category inference, and confidence tags.</li>
         <li>Human review queue with approve/reject decisions.</li>
+        <li>Employee editing for bulletin text and transcript correction before approval.</li>
+        <li>Color-coded final bulletin items for routine, information, watch, and urgent cases.</li>
         <li>Daily bulletin draft generated from approved broadcast items.</li>
       </ul>
     </dialog>

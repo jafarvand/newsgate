@@ -1,4 +1,7 @@
 .tmp_telewebion/
+artifacts/live/
+artifacts/employee_queue.json
+artifacts/*dashboard*.png
 __pycache__/
 .DS_Store
 Thumbs.db

@@ -2,9 +2,15 @@ const state = {
   step: 0,
   transcript: "",
   summary: "",
+  colorCode: "amber",
   decision: "Pending",
   loaded: false,
   approved: false,
+  queue: [],
+  currentItem: null,
+  runTimer: null,
+  runStartedAt: null,
+  progressTimer: null,
 };
 
 const els = {
@@ -12,6 +18,7 @@ const els = {
   panels: [...document.querySelectorAll(".wizard-step")],
   prev: document.querySelector("#prevStep"),
   next: document.querySelector("#nextStep"),
+  captureLive: document.querySelector("#captureLive"),
   loadDemo: document.querySelector("#loadDemo"),
   loadDemoTop: document.querySelector("#loadDemoTop"),
   runTranscription: document.querySelector("#runTranscription"),
@@ -19,6 +26,9 @@ const els = {
   simulate: document.querySelector("#simulatePipeline"),
   summary: document.querySelector("#configSummary"),
   transcript: document.querySelector("#transcript"),
+  editedSummary: document.querySelector("#editedSummary"),
+  riskColor: document.querySelector("#riskColor"),
+  clipPlayer: document.querySelector("#clipPlayer"),
   tags: document.querySelector("#detectedTags"),
   reviewSummary: document.querySelector("#reviewSummary"),
   reviewTitle: document.querySelector("#reviewTitle"),
@@ -35,7 +45,41 @@ const els = {
   metricDuration: document.querySelector("#metricDuration"),
   metricStatus: document.querySelector("#metricStatus"),
   asrStatus: document.querySelector("#asrStatus"),
+  employeeQueue: document.querySelector("#employeeQueue"),
+  stageFeedback: document.querySelector("#stageFeedback"),
+  runMonitor: document.querySelector("#runMonitor"),
+  activeStageLabel: document.querySelector("#activeStageLabel"),
+  elapsedTime: document.querySelector("#elapsedTime"),
+  progressBar: document.querySelector("#progressBar"),
+  progressPercent: document.querySelector("#progressPercent"),
+  progressDetail: document.querySelector("#progressDetail"),
+  liveLog: document.querySelector("#liveLog"),
 };
+
+const stageNames = {
+  capture: "Capture",
+  audio: "Audio extraction",
+  transcript: "Whisper transcription",
+  classify: "Classification",
+  review: "Employee queue",
+  feedback: "Feedback",
+};
+
+const colorCodes = {
+  green: { label: "Green", tone: "Routine approved", className: "bulletin-green" },
+  blue: { label: "Blue", tone: "Information / archive", className: "bulletin-blue" },
+  amber: { label: "Amber", tone: "Watch / medium risk", className: "bulletin-amber" },
+  red: { label: "Red", tone: "Urgent / crisis attention", className: "bulletin-red" },
+};
+
+const runPlan = [
+  { at: 0, percent: 5, stage: "capture", detail: "Starting live capture from Telewebion HLS." },
+  { at: 6, percent: 24, stage: "capture", detail: "Recording transport stream segments." },
+  { at: 30, percent: 48, stage: "audio", detail: "Capture complete. Extracting mono 16kHz audio." },
+  { at: 38, percent: 62, stage: "transcript", detail: "Uploading audio to Whisper ASR." },
+  { at: 62, percent: 78, stage: "transcript", detail: "Waiting for Persian transcript." },
+  { at: 80, percent: 88, stage: "classify", detail: "Preparing item for classification and review." },
+];
 
 const fields = {
   sourceType: document.querySelector("#sourceType"),
@@ -53,10 +97,7 @@ const fields = {
 };
 
 function config() {
-  const rss = fields.rssFeeds.value
-    .split(/\n+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const rss = fields.rssFeeds.value.split(/\n+/).map((item) => item.trim()).filter(Boolean);
   const categories = splitList(fields.categories.value);
   const keywords = splitList(fields.keywords.value);
 
@@ -77,10 +118,7 @@ function config() {
 }
 
 function splitList(value) {
-  return value
-    .split(/,|\n/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  return value.split(/,|\n/).map((item) => item.trim()).filter(Boolean);
 }
 
 function updateStep(nextStep) {
@@ -118,23 +156,86 @@ function updateSummary() {
   }
 }
 
+async function captureLive() {
+  const cfg = config();
+  const duration = Number(cfg.chunkLength) || 30;
+  setStatus("Capturing live");
+  setTranscriptionStatus(`Recording ${duration}s from Telewebion, extracting audio, and calling Whisper...`);
+  els.asrStatus.textContent = "Live run";
+  startRunMonitor("capture", "Live capture job started.");
+  markPipeline(["capture"], "capture");
+  setFeedback([
+    "Live capture started from Telewebion HLS.",
+    "Recording, audio extraction, and transcription run in one backend job.",
+    "This may take 45-90 seconds.",
+  ]);
+
+  try {
+    const response = await fetch("/api/capture-live", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        hlsUrl: cfg.hlsUrl,
+        sourceUrl: cfg.sourceUrl,
+        sourceName: cfg.sourceName,
+        duration,
+      }),
+    });
+    const payload = await readJsonResponse(response);
+
+    if (!response.ok) {
+      throw new Error(payload.error || `Live capture failed: HTTP ${response.status}`);
+    }
+
+    state.queue = payload.items || [payload.item];
+    applyQueueItem(payload.item);
+    renderQueue();
+    markPipeline(["capture", "audio", "transcript", "classify", "review"], "review");
+    finishRunMonitor("review", "Live item is ready for employee review.");
+    setFeedback([
+      "Live clip captured and saved.",
+      "Audio extracted for speech-to-text.",
+      "Whisper returned a Persian transcript.",
+      "Item added to the employee review queue.",
+    ]);
+    setStatus("Live item queued");
+    setTranscriptionStatus("Fresh live capture is now in the employee queue.");
+    els.asrStatus.textContent = "Live OK";
+    runAnalysis();
+    document.querySelector("#review").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    setStatus("Live capture failed");
+    els.asrStatus.textContent = "Live error";
+    setTranscriptionStatus(error.message);
+    failRunMonitor(error.message);
+    setFeedback(["Live run failed.", error.message]);
+  }
+}
+
 async function loadDemo() {
   setStatus("Reading demo artifacts");
   setTranscriptionStatus("Loading saved transcript artifact...");
   markPipeline(["capture", "audio"]);
 
   try {
-    const transcriptResponse = await fetch("artifacts/irinn_demo_30s_transcript.txt", {
-      cache: "no-store",
-    });
+    const transcriptResponse = await fetch("artifacts/irinn_demo_30s_transcript.txt", { cache: "no-store" });
     if (!transcriptResponse.ok) {
       throw new Error(`Transcript fetch failed: ${transcriptResponse.status}`);
     }
 
-    state.transcript = (await transcriptResponse.text()).trim();
-    state.loaded = true;
-    els.transcript.value = state.transcript;
+    const transcript = (await transcriptResponse.text()).trim();
+    applyQueueItem({
+      id: "saved-demo",
+      sourceName: "IRINN / شبکه خبر",
+      sourceUrl: fields.sourceUrl.value,
+      videoPath: "artifacts/irinn_demo_30s.mp4",
+      duration: 30,
+      capturedAt: "saved demo",
+      transcript,
+      status: "pending_review",
+    });
     markPipeline(["capture", "audio", "transcript"]);
+    setFeedback(["Saved demo clip loaded.", "Transcript artifact loaded.", "Item is ready for MVP analysis."]);
     setStatus("Transcript loaded");
     setTranscriptionStatus("Saved transcript loaded from artifacts/irinn_demo_30s_transcript.txt.");
     els.asrStatus.textContent = "Transcript loaded";
@@ -159,9 +260,16 @@ async function runTranscriptionApi() {
       text = await transcribeDirectly(cfg.asrEndpoint);
     }
 
-    state.transcript = text;
-    state.loaded = true;
-    els.transcript.value = text;
+    applyQueueItem({
+      id: "asr-demo",
+      sourceName: "IRINN / شبکه خبر",
+      sourceUrl: fields.sourceUrl.value,
+      videoPath: "artifacts/irinn_demo_30s.mp4",
+      duration: 30,
+      capturedAt: "demo ASR",
+      transcript: text,
+      status: "pending_review",
+    });
     markPipeline(["capture", "audio", "transcript"]);
     setStatus("ASR transcript ready");
     setTranscriptionStatus("Whisper API returned a transcript. Showing it in the review queue.");
@@ -178,41 +286,37 @@ async function runTranscriptionApi() {
 
 async function transcribeViaLocalProxy() {
   const response = await fetch("/api/transcribe-demo", { method: "POST" });
-  if (response.status === 404 || response.status === 405) {
-    return "";
-  }
-
+  if (response.status === 404 || response.status === 405) return "";
   const raw = await response.text();
   if (!response.ok) {
     throw new Error(`Local ASR proxy failed: HTTP ${response.status} ${raw.slice(0, 120)}`);
   }
-
   return parseAsrText(raw);
 }
 
 async function transcribeDirectly(endpoint) {
-    const audioResponse = await fetch("artifacts/irinn_demo_30s.wav", { cache: "no-store" });
-    if (!audioResponse.ok) {
-      throw new Error(`Could not read demo WAV: ${audioResponse.status}`);
-    }
+  const audioResponse = await fetch("artifacts/irinn_demo_30s.wav", { cache: "no-store" });
+  if (!audioResponse.ok) throw new Error(`Could not read demo WAV: ${audioResponse.status}`);
 
-    const audioBlob = await audioResponse.blob();
-    const formData = new FormData();
-    formData.append("file", audioBlob, "irinn_demo_30s.wav");
-    formData.append("model", "whisper-1");
-    formData.append("language", "fa");
+  const audioBlob = await audioResponse.blob();
+  const formData = new FormData();
+  formData.append("file", audioBlob, "irinn_demo_30s.wav");
+  formData.append("model", "whisper-1");
+  formData.append("language", "fa");
 
-    const asrResponse = await fetch(endpoint, {
-      method: "POST",
-      body: formData,
-    });
-
-    const raw = await asrResponse.text();
-    if (!asrResponse.ok) {
-      throw new Error(`ASR failed: HTTP ${asrResponse.status} ${raw.slice(0, 120)}`);
-    }
-
+  const asrResponse = await fetch(endpoint, { method: "POST", body: formData });
+  const raw = await asrResponse.text();
+  if (!asrResponse.ok) throw new Error(`ASR failed: HTTP ${asrResponse.status} ${raw.slice(0, 120)}`);
   return parseAsrText(raw);
+}
+
+async function readJsonResponse(response) {
+  const raw = await response.text();
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { error: raw };
+  }
 }
 
 function parseAsrText(raw) {
@@ -222,17 +326,14 @@ function parseAsrText(raw) {
   } catch {
     parsed = { text: raw };
   }
-
   const text = String(parsed.text || "").trim();
-  if (!text) {
-    throw new Error("ASR response did not include a text field.");
-  }
+  if (!text) throw new Error("ASR response did not include a text field.");
   return text;
 }
 
 function runAnalysis() {
   if (!state.transcript) {
-    els.reviewSummary.textContent = "Load the demo clip first so the dashboard can read the source transcript.";
+    els.reviewSummary.textContent = "Load or capture a clip first so the dashboard can read the source transcript.";
     return;
   }
 
@@ -245,8 +346,10 @@ function runAnalysis() {
   state.decision = cfg.humanReview ? "Pending Review" : "Auto Approved";
   state.approved = !cfg.humanReview;
 
-  els.reviewTitle.textContent = `${cfg.sourceName || "Broadcast"} segment`;
+  const item = state.currentItem || {};
+  els.reviewTitle.textContent = `${item.sourceName || cfg.sourceName || "Broadcast"} segment`;
   els.reviewSummary.textContent = state.summary;
+  els.editedSummary.value = item.editedSummary || state.summary;
   els.tags.innerHTML = "";
 
   const tags = [category, `${Math.round(confidence * 100)}% confidence`, ...matchedKeywords.slice(0, 5)];
@@ -257,6 +360,7 @@ function runAnalysis() {
   }
 
   markPipeline(["capture", "audio", "transcript", "classify", "review"]);
+  setFeedback(["Transcript read by the analysis layer.", `Classified as ${category}.`, "Waiting for employee review decision."]);
   updateDecision();
   updateBulletin();
   setStatus("Analysis ready");
@@ -272,11 +376,8 @@ function inferCategory(text, categories, matchedKeywords) {
   ];
 
   for (const [category, words] of checks) {
-    if (categories.includes(category) && words.some((word) => lower.includes(word))) {
-      return category;
-    }
+    if (categories.includes(category) && words.some((word) => lower.includes(word))) return category;
   }
-
   return categories[0] || matchedKeywords[0] || "general";
 }
 
@@ -286,22 +387,50 @@ function buildSummary(text, category, matchedKeywords) {
   const keywordPart = matchedKeywords.length
     ? ` Matched watch terms: ${matchedKeywords.slice(0, 5).join(", ")}.`
     : " No configured keyword matched strongly.";
-
   return `IRINN live broadcast segment classified as ${category}. ${clipped}${keywordPart}`;
 }
 
 function approve() {
+  applyEmployeeEdits();
   state.approved = true;
   state.decision = "Approved";
+  markPipeline(["capture", "audio", "transcript", "classify", "review", "feedback"], "feedback");
+  setProgress(100, "Feedback complete. Item approved for bulletin.");
+  setActiveStage("feedback");
+  addLiveLog("Employee approved the item.");
+  setFeedback([
+    "Employee edited and approved the queue item.",
+    `Bulletin draft updated with ${colorMeta(state.colorCode).label.toLowerCase()} color code.`,
+  ]);
   updateDecision();
   updateBulletin();
 }
 
 function reject() {
+  applyEmployeeEdits();
   state.approved = false;
   state.decision = "Rejected";
+  markPipeline(["capture", "audio", "transcript", "classify", "review", "feedback"], "feedback");
+  setProgress(100, "Feedback complete. Item rejected.");
+  setActiveStage("feedback");
+  addLiveLog("Employee rejected the item.");
+  setFeedback(["Employee rejected the queue item.", "This item will not enter the bulletin output."]);
   updateDecision();
   updateBulletin();
+}
+
+function applyEmployeeEdits() {
+  const editedSummary = els.editedSummary.value.trim();
+  const editedTranscript = els.transcript.value.trim();
+  state.summary = editedSummary || state.summary;
+  state.transcript = editedTranscript || state.transcript;
+  state.colorCode = els.riskColor.value || "amber";
+
+  if (state.currentItem) {
+    state.currentItem.editedSummary = state.summary;
+    state.currentItem.editedTranscript = state.transcript;
+    state.currentItem.colorCode = state.colorCode;
+  }
 }
 
 function updateDecision() {
@@ -316,25 +445,176 @@ function updateDecision() {
 
 function updateBulletin() {
   const cfg = config();
+  const item = state.currentItem || {};
+  const color = colorMeta(state.colorCode);
   if (!state.approved) {
     els.bulletin.innerHTML = `
-      <h3>Broadcast Watch: ${escapeHtml(cfg.sourceName || "IRINN")}</h3>
+      <h3>Broadcast Watch: ${escapeHtml(item.sourceName || cfg.sourceName || "IRINN")}</h3>
       <p>No approved item yet.</p>
     `;
     return;
   }
 
   els.bulletin.innerHTML = `
-    <h3>Broadcast Watch: ${escapeHtml(cfg.sourceName || "IRINN")}</h3>
-    <p>${escapeHtml(state.summary)}</p>
-    <p><strong>Source:</strong> ${escapeHtml(cfg.sourceUrl)}</p>
-    <p><strong>Clip:</strong> artifacts/irinn_demo_30s.mp4</p>
+    <div class="bulletin-item ${color.className}">
+      <div class="bulletin-item-head">
+        <h3>Broadcast Watch: ${escapeHtml(item.sourceName || cfg.sourceName || "IRINN")}</h3>
+        <span class="risk-badge">${escapeHtml(color.label)} - ${escapeHtml(color.tone)}</span>
+      </div>
+      <p>${escapeHtml(state.summary)}</p>
+      <details>
+        <summary>Approved transcript</summary>
+        <p>${escapeHtml(state.transcript || item.transcript || "")}</p>
+      </details>
+    </div>
+    <p><strong>Source:</strong> ${escapeHtml(item.sourceUrl || cfg.sourceUrl)}</p>
+    <p><strong>Clip:</strong> ${escapeHtml(item.videoPath || "artifacts/irinn_demo_30s.mp4")}</p>
   `;
 }
 
-function markPipeline(stages) {
+function colorMeta(code) {
+  return colorCodes[code] || colorCodes.amber;
+}
+
+function applyQueueItem(item) {
+  state.currentItem = item;
+  state.transcript = item.editedTranscript || item.transcript || "";
+  state.summary = item.editedSummary || item.summary || "";
+  state.colorCode = item.colorCode || "amber";
+  state.loaded = Boolean(state.transcript);
+  state.approved = false;
+  state.decision = "Pending Review";
+  els.transcript.value = state.transcript;
+  els.editedSummary.value = state.summary;
+  els.riskColor.value = state.colorCode;
+  if (item.videoPath) {
+    els.clipPlayer.src = item.videoPath;
+    els.clipPlayer.load();
+  }
+  updateDecision();
+}
+
+function renderQueue() {
+  els.employeeQueue.innerHTML = "";
+  if (!state.queue.length) {
+    els.employeeQueue.innerHTML = `<button type="button" class="queue-empty">No live captures yet</button>`;
+    return;
+  }
+
+  for (const item of state.queue) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `queue-item ${state.currentItem?.id === item.id ? "active" : ""}`;
+    button.innerHTML = `
+      <strong>${escapeHtml(item.sourceName || "Broadcast item")}</strong>
+      <span>${escapeHtml(item.capturedAt || "")} · ${escapeHtml(item.duration || "")}s · ${escapeHtml(item.status || "pending")}</span>
+    `;
+    button.addEventListener("click", () => {
+      applyQueueItem(item);
+      renderQueue();
+      runAnalysis();
+    });
+    els.employeeQueue.appendChild(button);
+  }
+}
+
+async function loadQueue() {
+  try {
+    const response = await fetch("/api/queue", { cache: "no-store" });
+    if (!response.ok) return renderQueue();
+    const payload = await response.json();
+    state.queue = payload.items || [];
+    renderQueue();
+  } catch {
+    renderQueue();
+  }
+}
+
+function startRunMonitor(stage, detail) {
+  stopRunTimers();
+  state.runStartedAt = Date.now();
+  els.runMonitor.classList.add("running");
+  els.liveLog.innerHTML = "";
+  setProgress(0, detail);
+  setActiveStage(stage);
+  addLiveLog(detail);
+
+  state.runTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - state.runStartedAt) / 1000);
+    els.elapsedTime.textContent = formatElapsed(elapsed);
+  }, 1000);
+
+  state.progressTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - state.runStartedAt) / 1000);
+    const current = [...runPlan].reverse().find((item) => elapsed >= item.at) || runPlan[0];
+    const next = runPlan.find((item) => item.at > elapsed);
+    let percent = current.percent;
+    if (next) {
+      const span = Math.max(1, next.at - current.at);
+      const local = Math.min(1, (elapsed - current.at) / span);
+      percent = Math.round(current.percent + (next.percent - current.percent) * local);
+    } else {
+      percent = Math.min(94, current.percent + Math.floor((elapsed - current.at) / 6));
+    }
+    setProgress(percent, current.detail);
+    setActiveStage(current.stage);
+  }, 1200);
+}
+
+function finishRunMonitor(stage, detail) {
+  stopRunTimers();
+  els.runMonitor.classList.remove("running");
+  setActiveStage(stage);
+  setProgress(96, detail);
+  addLiveLog("Backend returned a queue item.");
+  addLiveLog(detail);
+}
+
+function failRunMonitor(message) {
+  stopRunTimers();
+  els.runMonitor.classList.remove("running");
+  setProgress(0, "Run failed.");
+  addLiveLog(message);
+}
+
+function stopRunTimers() {
+  if (state.runTimer) clearInterval(state.runTimer);
+  if (state.progressTimer) clearInterval(state.progressTimer);
+  state.runTimer = null;
+  state.progressTimer = null;
+}
+
+function setProgress(percent, detail) {
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  els.progressBar.style.width = `${value}%`;
+  els.progressPercent.textContent = `${value}%`;
+  els.progressDetail.textContent = detail;
+}
+
+function setActiveStage(stage) {
+  els.activeStageLabel.textContent = stageNames[stage] || "Idle";
+  document.querySelectorAll("#pipeline [data-stage]").forEach((node) => {
+    node.classList.toggle("active", node.dataset.stage === stage);
+  });
+}
+
+function addLiveLog(message) {
+  const li = document.createElement("li");
+  li.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+  els.liveLog.appendChild(li);
+  els.liveLog.scrollTop = els.liveLog.scrollHeight;
+}
+
+function formatElapsed(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`;
+}
+
+function markPipeline(stages, activeStage = null) {
   document.querySelectorAll("#pipeline [data-stage]").forEach((node) => {
     node.classList.toggle("done", stages.includes(node.dataset.stage));
+    node.classList.toggle("active", activeStage === node.dataset.stage);
   });
 }
 
@@ -346,6 +626,15 @@ function setTranscriptionStatus(value) {
   els.transcriptionStatus.textContent = value;
 }
 
+function setFeedback(items) {
+  els.stageFeedback.innerHTML = "";
+  for (const item of items) {
+    const li = document.createElement("li");
+    li.textContent = item;
+    els.stageFeedback.appendChild(li);
+  }
+}
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -355,10 +644,7 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
-els.steps.forEach((step) => {
-  step.addEventListener("click", () => updateStep(Number(step.dataset.step)));
-});
-
+els.steps.forEach((step) => step.addEventListener("click", () => updateStep(Number(step.dataset.step))));
 els.prev.addEventListener("click", () => updateStep(state.step - 1));
 els.next.addEventListener("click", () => {
   if (state.step === 4) {
@@ -368,24 +654,23 @@ els.next.addEventListener("click", () => {
   updateStep(state.step + 1);
 });
 
+els.captureLive.addEventListener("click", captureLive);
 els.loadDemo.addEventListener("click", loadDemo);
 els.loadDemoTop.addEventListener("click", loadDemo);
 els.runTranscription.addEventListener("click", runTranscriptionApi);
 els.simulate.addEventListener("click", runAnalysis);
 els.approve.addEventListener("click", approve);
 els.reject.addEventListener("click", reject);
+els.editedSummary.addEventListener("input", syncApprovedBulletin);
+els.transcript.addEventListener("input", syncApprovedBulletin);
+els.riskColor.addEventListener("change", syncApprovedBulletin);
 els.aboutButton.addEventListener("click", () => {
-  if (typeof els.aboutDialog.showModal === "function") {
-    els.aboutDialog.showModal();
-    return;
-  }
+  if (typeof els.aboutDialog.showModal === "function") return els.aboutDialog.showModal();
   els.aboutDialog.setAttribute("open", "");
 });
 els.closeAbout.addEventListener("click", () => els.aboutDialog.close());
 els.aboutDialog.addEventListener("click", (event) => {
-  if (event.target === els.aboutDialog) {
-    els.aboutDialog.close();
-  }
+  if (event.target === els.aboutDialog) els.aboutDialog.close();
 });
 
 Object.values(fields).forEach((field) => {
@@ -395,3 +680,10 @@ Object.values(fields).forEach((field) => {
 
 updateStep(0);
 updateSummary();
+loadQueue();
+
+function syncApprovedBulletin() {
+  if (!state.approved) return;
+  applyEmployeeEdits();
+  updateBulletin();
+}
