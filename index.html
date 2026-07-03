@@ -142,7 +142,7 @@
               </div>
               <label>
                 Whisper API
-                <input id="asrEndpoint" value="http://tts.zekabot.com/v1/audio/transcriptions" />
+                <input id="asrEndpoint" value="https://tts.zekabot.com/v1/audio/transcriptions" />
               </label>
               <label>
                 HLS playlist
@@ -157,8 +157,10 @@
               </div>
               <div class="run-panel">
                 <button type="button" id="loadDemo" class="primary-action">Load captured IRINN clip</button>
+                <button type="button" id="runTranscription" class="secondary-action">Run Whisper API</button>
                 <button type="button" id="simulatePipeline" class="secondary-action">Run MVP analysis</button>
               </div>
+              <p class="hint" id="transcriptionStatus">Use the local transcript artifact, or run the Whisper API against the demo WAV.</p>
               <div class="pipeline" id="pipeline">
                 <span data-stage="capture">Capture</span>
                 <span data-stage="audio">Audio</span>

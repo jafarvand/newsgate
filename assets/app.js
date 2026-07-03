@@ -14,6 +14,8 @@ const els = {
   next: document.querySelector("#nextStep"),
   loadDemo: document.querySelector("#loadDemo"),
   loadDemoTop: document.querySelector("#loadDemoTop"),
+  runTranscription: document.querySelector("#runTranscription"),
+  transcriptionStatus: document.querySelector("#transcriptionStatus"),
   simulate: document.querySelector("#simulatePipeline"),
   summary: document.querySelector("#configSummary"),
   transcript: document.querySelector("#transcript"),
@@ -118,6 +120,7 @@ function updateSummary() {
 
 async function loadDemo() {
   setStatus("Reading demo artifacts");
+  setTranscriptionStatus("Loading saved transcript artifact...");
   markPipeline(["capture", "audio"]);
 
   try {
@@ -133,12 +136,98 @@ async function loadDemo() {
     els.transcript.value = state.transcript;
     markPipeline(["capture", "audio", "transcript"]);
     setStatus("Transcript loaded");
+    setTranscriptionStatus("Saved transcript loaded from artifacts/irinn_demo_30s_transcript.txt.");
     els.asrStatus.textContent = "Transcript loaded";
     runAnalysis();
   } catch (error) {
     setStatus("Load failed");
+    setTranscriptionStatus(error.message);
     els.reviewSummary.textContent = error.message;
   }
+}
+
+async function runTranscriptionApi() {
+  const cfg = config();
+  setStatus("Calling Whisper API");
+  setTranscriptionStatus("Uploading artifacts/irinn_demo_30s.wav to Whisper...");
+  els.asrStatus.textContent = "Running";
+  markPipeline(["capture", "audio"]);
+
+  try {
+    let text = await transcribeViaLocalProxy();
+    if (!text) {
+      text = await transcribeDirectly(cfg.asrEndpoint);
+    }
+
+    state.transcript = text;
+    state.loaded = true;
+    els.transcript.value = text;
+    markPipeline(["capture", "audio", "transcript"]);
+    setStatus("ASR transcript ready");
+    setTranscriptionStatus("Whisper API returned a transcript. Showing it in the review queue.");
+    els.asrStatus.textContent = "API OK";
+    runAnalysis();
+    document.querySelector("#review").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    setStatus("ASR failed");
+    els.asrStatus.textContent = "API error";
+    setTranscriptionStatus(`${error.message} If this is a browser CORS issue, run with python server.py.`);
+    els.reviewSummary.textContent = error.message;
+  }
+}
+
+async function transcribeViaLocalProxy() {
+  const response = await fetch("/api/transcribe-demo", { method: "POST" });
+  if (response.status === 404 || response.status === 405) {
+    return "";
+  }
+
+  const raw = await response.text();
+  if (!response.ok) {
+    throw new Error(`Local ASR proxy failed: HTTP ${response.status} ${raw.slice(0, 120)}`);
+  }
+
+  return parseAsrText(raw);
+}
+
+async function transcribeDirectly(endpoint) {
+    const audioResponse = await fetch("artifacts/irinn_demo_30s.wav", { cache: "no-store" });
+    if (!audioResponse.ok) {
+      throw new Error(`Could not read demo WAV: ${audioResponse.status}`);
+    }
+
+    const audioBlob = await audioResponse.blob();
+    const formData = new FormData();
+    formData.append("file", audioBlob, "irinn_demo_30s.wav");
+    formData.append("model", "whisper-1");
+    formData.append("language", "fa");
+
+    const asrResponse = await fetch(endpoint, {
+      method: "POST",
+      body: formData,
+    });
+
+    const raw = await asrResponse.text();
+    if (!asrResponse.ok) {
+      throw new Error(`ASR failed: HTTP ${asrResponse.status} ${raw.slice(0, 120)}`);
+    }
+
+  return parseAsrText(raw);
+}
+
+function parseAsrText(raw) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = { text: raw };
+  }
+
+  const text = String(parsed.text || "").trim();
+  if (!text) {
+    throw new Error("ASR response did not include a text field.");
+  }
+  return text;
 }
 
 function runAnalysis() {
@@ -253,6 +342,10 @@ function setStatus(value) {
   els.metricStatus.textContent = value;
 }
 
+function setTranscriptionStatus(value) {
+  els.transcriptionStatus.textContent = value;
+}
+
 function escapeHtml(value) {
   return String(value)
     .replaceAll("&", "&amp;")
@@ -277,6 +370,7 @@ els.next.addEventListener("click", () => {
 
 els.loadDemo.addEventListener("click", loadDemo);
 els.loadDemoTop.addEventListener("click", loadDemo);
+els.runTranscription.addEventListener("click", runTranscriptionApi);
 els.simulate.addEventListener("click", runAnalysis);
 els.approve.addEventListener("click", approve);
 els.reject.addEventListener("click", reject);
