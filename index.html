@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Newsgate MVP Dashboard</title>
+    <link rel="stylesheet" href="assets/app.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">N</div>
+        <div>
+          <strong>Newsgate</strong>
+          <span>MVP Console</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#wizard" class="active">Setup Wizard</a>
+        <a href="#monitor">Source Monitor</a>
+        <a href="#review">Review Queue</a>
+        <a href="#bulletin">Bulletin</a>
+      </nav>
+      <div class="status-box">
+        <span class="status-dot"></span>
+        Demo mode using local IRINN capture
+      </div>
+    </aside>
+
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">News intelligence + broadcast logging</p>
+          <h1>Configure sources, inspect input, and generate the first output.</h1>
+          <p class="version-line">Version <strong id="appVersion">v2026.07.03-2123</strong></p>
+        </div>
+        <div class="top-actions">
+          <button id="aboutButton" class="secondary-action">About</button>
+          <button id="loadDemoTop" class="primary-action">Load IRINN Demo</button>
+        </div>
+      </header>
+
+      <section class="metrics" aria-label="Pipeline summary">
+        <div>
+          <span>Sources</span>
+          <strong id="metricSources">1</strong>
+        </div>
+        <div>
+          <span>Categories</span>
+          <strong id="metricCategories">4</strong>
+        </div>
+        <div>
+          <span>Captured</span>
+          <strong id="metricDuration">30s</strong>
+        </div>
+        <div>
+          <span>Status</span>
+          <strong id="metricStatus">Ready</strong>
+        </div>
+      </section>
+
+      <section id="wizard" class="workspace">
+        <div class="wizard-panel">
+          <div class="steps" role="tablist" aria-label="Setup steps">
+            <button class="step active" data-step="0">1. Sources</button>
+            <button class="step" data-step="1">2. Categories</button>
+            <button class="step" data-step="2">3. Capture</button>
+            <button class="step" data-step="3">4. Process</button>
+            <button class="step" data-step="4">5. Output</button>
+          </div>
+
+          <form id="wizardForm" class="form-surface">
+            <section class="wizard-step active" data-step-panel="0">
+              <div class="section-head">
+                <p class="eyebrow">Step 1</p>
+                <h2>Choose input sources</h2>
+              </div>
+              <label>
+                Source type
+                <select id="sourceType">
+                  <option value="broadcast">Live TV broadcast</option>
+                  <option value="rss">RSS feeds</option>
+                  <option value="mixed">Broadcast + text news</option>
+                </select>
+              </label>
+              <label>
+                Live TV URL
+                <input id="sourceUrl" value="https://telewebion.ir/live/irinn" />
+              </label>
+              <label>
+                Channel name
+                <input id="sourceName" value="IRINN / شبکه خبر" />
+              </label>
+              <label>
+                RSS feeds for later comparison
+                <textarea id="rssFeeds" rows="4" placeholder="One RSS feed per line"></textarea>
+              </label>
+            </section>
+
+            <section class="wizard-step" data-step-panel="1">
+              <div class="section-head">
+                <p class="eyebrow">Step 2</p>
+                <h2>Define what matters</h2>
+              </div>
+              <label>
+                News categories
+                <input id="categories" value="politics, economy, security, foreign affairs" />
+              </label>
+              <label>
+                Watch keywords and entities
+                <textarea id="keywords" rows="5">شهید, اقتصاد, دولت, بانک مرکزی, امنیت, تهران</textarea>
+              </label>
+              <div class="toggle-row">
+                <label><input type="checkbox" id="humanReview" checked /> Human review before publishing</label>
+                <label><input type="checkbox" id="clusterOutput" checked /> Cluster related items</label>
+              </div>
+            </section>
+
+            <section class="wizard-step" data-step-panel="2">
+              <div class="section-head">
+                <p class="eyebrow">Step 3</p>
+                <h2>Set capture and transcription</h2>
+              </div>
+              <div class="grid-2">
+                <label>
+                  Chunk length
+                  <select id="chunkLength">
+                    <option value="30">30 seconds</option>
+                    <option value="60">1 minute</option>
+                    <option value="180">3 minutes</option>
+                    <option value="300">5 minutes</option>
+                  </select>
+                </label>
+                <label>
+                  Retain irrelevant chunks
+                  <select id="retention">
+                    <option>24 hours</option>
+                    <option>7 days</option>
+                    <option>Do not keep</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                Whisper API
+                <input id="asrEndpoint" value="http://tts.zekabot.com/v1/audio/transcriptions" />
+              </label>
+              <label>
+                HLS playlist
+                <input id="hlsUrl" value="https://ncdn.telewebion.ir/irinn/live/playlist.m3u8" />
+              </label>
+            </section>
+
+            <section class="wizard-step" data-step-panel="3">
+              <div class="section-head">
+                <p class="eyebrow">Step 4</p>
+                <h2>Read source data</h2>
+              </div>
+              <div class="run-panel">
+                <button type="button" id="loadDemo" class="primary-action">Load captured IRINN clip</button>
+                <button type="button" id="simulatePipeline" class="secondary-action">Run MVP analysis</button>
+              </div>
+              <div class="pipeline" id="pipeline">
+                <span data-stage="capture">Capture</span>
+                <span data-stage="audio">Audio</span>
+                <span data-stage="transcript">Transcript</span>
+                <span data-stage="classify">Classify</span>
+                <span data-stage="review">Review</span>
+              </div>
+            </section>
+
+            <section class="wizard-step" data-step-panel="4">
+              <div class="section-head">
+                <p class="eyebrow">Step 5</p>
+                <h2>Review output</h2>
+              </div>
+              <div class="output-actions">
+                <button type="button" id="approveItem" class="primary-action">Approve for bulletin</button>
+                <button type="button" id="rejectItem" class="secondary-action">Reject</button>
+              </div>
+              <p class="hint">The final MVP should publish only approved broadcast clips and article clusters.</p>
+            </section>
+          </form>
+
+          <div class="wizard-controls">
+            <button id="prevStep" class="secondary-action">Back</button>
+            <button id="nextStep" class="primary-action">Next</button>
+          </div>
+        </div>
+
+        <aside class="preview-panel">
+          <div class="section-head">
+            <p class="eyebrow">Current configuration</p>
+            <h2>Run summary</h2>
+          </div>
+          <dl id="configSummary"></dl>
+        </aside>
+      </section>
+
+      <section id="monitor" class="dashboard-grid">
+        <div class="wide-panel">
+          <div class="section-head">
+            <p class="eyebrow">Input preview</p>
+            <h2>Broadcast clip</h2>
+          </div>
+          <video id="clipPlayer" controls preload="metadata" src="artifacts/irinn_demo_30s.mp4"></video>
+        </div>
+
+        <div class="side-panel">
+          <div class="section-head">
+            <p class="eyebrow">Source health</p>
+            <h2>IRINN</h2>
+          </div>
+          <ul class="health-list">
+            <li><span>Page</span><strong>telewebion.ir/live/irinn</strong></li>
+            <li><span>Playlist</span><strong>Detected</strong></li>
+            <li><span>Video</span><strong>1080p / 30s</strong></li>
+            <li><span>ASR</span><strong id="asrStatus">Ready</strong></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="review" class="review-layout">
+        <div class="review-main">
+          <div class="section-head">
+            <p class="eyebrow">Review queue</p>
+            <h2 id="reviewTitle">IRINN broadcast segment</h2>
+          </div>
+          <p id="reviewSummary" class="summary-text">Load the demo to read the source transcript and generate a first review item.</p>
+          <div class="tags" id="detectedTags"></div>
+          <textarea id="transcript" rows="9" spellcheck="false" placeholder="Transcript will appear here after loading the demo."></textarea>
+        </div>
+        <aside class="review-side">
+          <div class="section-head">
+            <p class="eyebrow">Decision</p>
+            <h2 id="decisionState">Pending</h2>
+          </div>
+          <p class="hint" id="decisionHint">Human review is enabled for this MVP run.</p>
+        </aside>
+      </section>
+
+      <section id="bulletin" class="bulletin">
+        <div class="section-head">
+          <p class="eyebrow">Generated output</p>
+          <h2>Daily bulletin draft</h2>
+        </div>
+        <article id="bulletinDraft">
+          <h3>Broadcast Watch: IRINN</h3>
+          <p>No approved item yet.</p>
+        </article>
+      </section>
+    </main>
+
+    <dialog id="aboutDialog" class="about-dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Last features</p>
+          <h2>Newsgate MVP v2026.07.03-2123</h2>
+        </div>
+        <button id="closeAbout" class="icon-button" aria-label="Close about dialog">×</button>
+      </div>
+      <ul class="feature-list">
+        <li>Step-by-step wizard for sources, categories, capture, processing, and output.</li>
+        <li>IRINN / Telewebion live broadcast demo source with captured video playback.</li>
+        <li>Local transcript loading from the Whisper demo artifact.</li>
+        <li>Simple MVP analysis with keyword matching, category inference, and confidence tags.</li>
+        <li>Human review queue with approve/reject decisions.</li>
+        <li>Daily bulletin draft generated from approved broadcast items.</li>
+      </ul>
+    </dialog>
+
+    <script src="assets/app.js"></script>
+  </body>
+</html>

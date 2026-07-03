@@ -1,0 +1,10 @@
+IRINN live demo log
+Source: https://telewebion.ir/live/irinn
+Captured file: artifacts/irinn_demo_30s.mp4
+Audio file: artifacts/irinn_demo_30s.wav
+Duration: ~30 seconds
+ASR endpoint: http://tts.zekabot.com/v1/audio/transcriptions
+Language: Persian (fa)
+
+Transcript:
+روز سوم، این جایگاه‌ها را چطور باید تبیینش بکنیم؟ مردمی که هنوز شاید مثلاً، چه می‌دانم یک کسی مردد با شیافه کند که حال حضور من چه نقشی دارد، آقا که دیگر شهید چه چه هم می‌اندید؟ من فقط به مردم یک نکته حذف می‌کنم، یک نفر، یک بچه سه ساله، یک بچه شش ماهه، یک بچه دو روزه، آمدنش اثرگذار. چطور؟ اسب. ببین ما به تعداد آدم‌هایی که وجود...
